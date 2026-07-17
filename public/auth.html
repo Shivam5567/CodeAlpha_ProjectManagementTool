@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskAlpha - Login</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { background: var(--bg-primary); }
+  </style>
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-bg-circles">
+      <div class="auth-bg-circle"></div>
+      <div class="auth-bg-circle"></div>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="auth-logo-icon">🚀</div>
+        <span class="auth-logo-text">TaskAlpha</span>
+      </div>
+
+      <p class="text-muted text-center mb-2" style="font-size:13px; margin-bottom:20px;">Manage projects, track tasks, collaborate in real-time</p>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">Sign In</button>
+        <button class="auth-tab" onclick="switchTab('register')">Sign Up</button>
+      </div>
+
+      <!-- Login Form -->
+      <div class="auth-form active" id="loginForm">
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" class="form-input" id="loginEmail" placeholder="demo@example.com" autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" class="form-input" id="loginPassword" placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <div id="loginError" class="form-error hidden">
+          <span>⚠️</span> <span id="loginErrorMsg"></span>
+        </div>
+        <button class="btn btn-primary w-full mt-2" id="loginBtn" onclick="handleLogin()" style="justify-content:center; margin-top:8px;">
+          Sign In
+        </button>
+        <div class="auth-divider" style="margin-top:16px;">Demo credentials</div>
+        <div style="display:grid; gap:6px;">
+          <button class="btn btn-secondary btn-sm" onclick="fillDemo('demo@example.com')" style="justify-content:center; font-size:12px;">
+            👤 demo@example.com / password123
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="fillDemo('demo2@example.com')" style="justify-content:center; font-size:12px;">
+            👤 demo2@example.com / password123
+          </button>
+        </div>
+      </div>
+
+      <!-- Register Form -->
+      <div class="auth-form" id="registerForm">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" class="form-input" id="registerName" placeholder="Alex Johnson">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" class="form-input" id="registerEmail" placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" class="form-input" id="registerPassword" placeholder="At least 6 characters">
+        </div>
+        <div id="registerError" class="form-error hidden">
+          <span>⚠️</span> <span id="registerErrorMsg"></span>
+        </div>
+        <button class="btn btn-primary w-full" id="registerBtn" onclick="handleRegister()" style="justify-content:center; margin-top:8px;">
+          Create Account
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    const API_BASE = 'http://localhost:3003/api';
+
+    // Redirect if already logged in
+    if (localStorage.getItem('token')) {
+      window.location.href = '/';
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.auth-tab').forEach((t, i) => {
+        t.classList.toggle('active', (tab === 'login' && i === 0) || (tab === 'register' && i === 1));
+      });
+      document.getElementById('loginForm').classList.toggle('active', tab === 'login');
+      document.getElementById('registerForm').classList.toggle('active', tab === 'register');
+    }
+
+    function fillDemo(email) {
+      document.getElementById('loginEmail').value = email;
+      document.getElementById('loginPassword').value = 'password123';
+    }
+
+    async function handleLogin() {
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const btn = document.getElementById('loginBtn');
+      const errDiv = document.getElementById('loginError');
+      const errMsg = document.getElementById('loginErrorMsg');
+
+      errDiv.classList.add('hidden');
+
+      if (!email || !password) {
+        errMsg.textContent = 'Please enter email and password';
+        errDiv.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loading-spinner"></span> Signing in...';
+
+      try {
+        const res = await fetch(`${API_BASE}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || 'Login failed');
+        }
+
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        showToast('Welcome back, ' + data.user.name + '! 🎉', 'success');
+        setTimeout(() => window.location.href = '/', 700);
+      } catch (err) {
+        errMsg.textContent = err.message;
+        errDiv.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
+      }
+    }
+
+    async function handleRegister() {
+      const name = document.getElementById('registerName').value.trim();
+      const email = document.getElementById('registerEmail').value.trim();
+      const password = document.getElementById('registerPassword').value;
+      const btn = document.getElementById('registerBtn');
+      const errDiv = document.getElementById('registerError');
+      const errMsg = document.getElementById('registerErrorMsg');
+
+      errDiv.classList.add('hidden');
+
+      if (!name || !email || !password) {
+        errMsg.textContent = 'All fields are required';
+        errDiv.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loading-spinner"></span> Creating account...';
+
+      try {
+        const res = await fetch(`${API_BASE}/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || 'Registration failed');
+        }
+
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        showToast('Account created! Welcome, ' + data.user.name + '! 🎉', 'success');
+        setTimeout(() => window.location.href = '/', 700);
+      } catch (err) {
+        errMsg.textContent = err.message;
+        errDiv.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Create Account';
+      }
+    }
+
+    // Allow Enter key submission
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const loginActive = document.getElementById('loginForm').classList.contains('active');
+        if (loginActive) handleLogin();
+        else handleRegister();
+      }
+    });
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.innerHTML = `<span class="toast-icon">${icons[type]}</span><span class="toast-message">${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3500);
+    }
+  </script>
+</body>
+</html>

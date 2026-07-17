@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskAlpha - Board</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon">🚀</div>
+        <span class="sidebar-logo-text">TaskAlpha</span>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">Navigation</div>
+        <a href="/" class="sidebar-nav-item">
+          <span>📊</span> Dashboard
+        </a>
+
+        <div style="margin-top: 20px;">
+          <div class="sidebar-section-label">My Projects</div>
+          <div id="sidebarProjectList">
+            <div class="loading-page" style="padding:20px;">
+              <div class="loading-spinner" style="width:20px;height:20px;border-color:rgba(99,102,241,0.2);border-top-color:var(--accent);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user-avatar" id="userAvatar">?</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="userName">Loading...</div>
+          <div class="sidebar-user-email" id="userEmail"></div>
+        </div>
+        <button class="btn-logout" onclick="handleLogout()" title="Sign out">⏻</button>
+      </div>
+    </aside>
+
+    <!-- Board Wrapper -->
+    <main class="main-content" style="overflow:hidden; display:flex; flex-direction:column;">
+      <!-- Board Topbar -->
+      <div class="board-topbar">
+        <div class="board-topbar-left">
+          <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+          <a href="/" class="btn-back">← Back</a>
+          <div>
+            <div class="board-project-name" id="boardProjectName">Loading...</div>
+            <div style="font-size:12px; color:var(--text-muted);" id="boardProjectDesc"></div>
+          </div>
+        </div>
+        <div class="board-topbar-right">
+          <div class="board-member-stack" id="boardMemberStack"></div>
+          <button class="btn btn-secondary btn-sm" onclick="openMembersModal()">
+            👥 Members
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="openInviteModal()">
+            + Invite
+          </button>
+        </div>
+      </div>
+
+      <!-- Kanban Board -->
+      <div class="board-columns" id="boardColumns">
+        <div class="loading-page">
+          <div class="loading-spinner"></div>
+          <span>Loading board...</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Task Detail Modal -->
+  <div class="modal-overlay hidden" id="taskModal">
+    <div class="modal task-modal" style="max-width:760px;">
+      <div class="modal-header">
+        <div class="modal-title">Task Details</div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn btn-danger btn-sm" id="deleteTaskBtn" onclick="deleteCurrentTask()">🗑️ Delete</button>
+          <button class="modal-close" onclick="closeTaskModal()">✕</button>
+        </div>
+      </div>
+      <div class="task-modal-content">
+        <!-- Main content -->
+        <div class="task-modal-main">
+          <textarea class="task-title-input" id="taskTitleInput" placeholder="Task title" rows="2"></textarea>
+
+          <div class="task-detail-section">
+            <div class="task-detail-label">📝 Description</div>
+            <textarea class="form-textarea" id="taskDescInput" placeholder="Add a description..." style="min-height:100px; font-size:13px;"></textarea>
+          </div>
+
+          <!-- Comments -->
+          <div class="comments-section">
+            <div class="comments-title">
+              💬 Comments <span id="commentCountBadge" class="badge" style="background:rgba(99,102,241,0.15); color:var(--accent); font-size:11px; padding:2px 8px;"></span>
+            </div>
+            <div class="comment-list" id="commentList">
+              <div style="color:var(--text-muted); font-size:13px;">No comments yet.</div>
+            </div>
+            <div class="comment-input-row">
+              <div class="task-assignee-avatar" id="commentUserAvatar" style="width:32px;height:32px;font-size:11px;"></div>
+              <div style="flex:1;">
+                <textarea class="comment-textarea" id="commentInput" placeholder="Write a comment..." rows="2"></textarea>
+                <button class="btn btn-primary btn-sm" style="margin-top:6px;" onclick="submitComment()">
+                  Send
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar Details -->
+        <div class="task-modal-sidebar">
+          <div class="task-detail-section">
+            <div class="task-detail-label">Status</div>
+            <select class="form-select" id="taskStatusSelect" onchange="saveTaskField('status', this.value)" style="font-size:13px;">
+              <option value="todo">📋 To Do</option>
+              <option value="inprogress">⚡ In Progress</option>
+              <option value="done">✅ Done</option>
+            </select>
+          </div>
+
+          <div class="task-detail-section">
+            <div class="task-detail-label">Priority</div>
+            <select class="form-select" id="taskPrioritySelect" onchange="saveTaskField('priority', this.value)" style="font-size:13px;">
+              <option value="low">🔵 Low</option>
+              <option value="medium">🟡 Medium</option>
+              <option value="high">🔴 High</option>
+            </select>
+          </div>
+
+          <div class="task-detail-section">
+            <div class="task-detail-label">Assignee</div>
+            <select class="form-select" id="taskAssigneeSelect" onchange="saveTaskField('assignee_id', this.value)" style="font-size:13px;">
+              <option value="">— Unassigned —</option>
+            </select>
+          </div>
+
+          <div class="task-detail-section">
+            <div class="task-detail-label">Due Date</div>
+            <input type="date" class="form-input" id="taskDueDateInput" onchange="saveTaskField('due_date', this.value)" style="font-size:13px;">
+          </div>
+
+          <div class="task-detail-section">
+            <div class="task-detail-label">Created</div>
+            <div class="task-detail-value" id="taskCreatedAt" style="font-size:12px;"></div>
+          </div>
+
+          <button class="btn btn-primary btn-sm w-full" onclick="saveTaskDetails()" style="justify-content:center; margin-top:auto;">
+            💾 Save Changes
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Invite Member Modal -->
+  <div class="modal-overlay hidden" id="inviteModal">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-header">
+        <div class="modal-title">➕ Invite Member</div>
+        <button class="modal-close" onclick="closeInviteModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Member Email</label>
+          <input type="email" class="form-input" id="inviteEmail" placeholder="colleague@example.com">
+        </div>
+        <div id="inviteError" class="form-error hidden">
+          <span>⚠️</span> <span id="inviteErrorMsg"></span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeInviteModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="submitInvite()">Send Invite</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Members Modal -->
+  <div class="modal-overlay hidden" id="membersModal">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-header">
+        <div class="modal-title">👥 Project Members</div>
+        <button class="modal-close" onclick="closeMembersModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="member-list" id="memberListContainer">
+          <div class="loading-page" style="padding:20px;">
+            <div class="loading-spinner" style="width:20px;height:20px;"></div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="closeMembersModal(); openInviteModal();" style="margin-top:8px;">
+          + Invite New Member
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Task Modal -->
+  <div class="modal-overlay hidden" id="addTaskModal">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-header">
+        <div class="modal-title">➕ New Task</div>
+        <button class="modal-close" onclick="closeAddTaskModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Title *</label>
+          <input type="text" class="form-input" id="newTaskTitle" placeholder="What needs to be done?">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-textarea" id="newTaskDesc" placeholder="Optional description..."></textarea>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label class="form-label">Priority</label>
+            <select class="form-select" id="newTaskPriority">
+              <option value="medium">🟡 Medium</option>
+              <option value="low">🔵 Low</option>
+              <option value="high">🔴 High</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Assignee</label>
+            <select class="form-select" id="newTaskAssignee">
+              <option value="">— Unassigned —</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Due Date</label>
+          <input type="date" class="form-input" id="newTaskDueDate">
+        </div>
+        <div id="addTaskError" class="form-error hidden">
+          <span>⚠️</span> <span id="addTaskErrorMsg"></span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeAddTaskModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="submitNewTask()">+ Create Task</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+  <script>
+    checkAuth();
+    initBoard();
+  </script>
+</body>
+</html>

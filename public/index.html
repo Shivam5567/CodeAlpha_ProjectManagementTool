@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskAlpha - Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon">🚀</div>
+        <span class="sidebar-logo-text">TaskAlpha</span>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">Navigation</div>
+        <button class="sidebar-nav-item active">
+          <span>📊</span> Dashboard
+        </button>
+
+        <div style="margin-top: 20px;">
+          <div class="sidebar-section-label">My Projects</div>
+          <div id="sidebarProjectList">
+            <div class="loading-page" style="padding:20px;">
+              <div class="loading-spinner" style="width:20px;height:20px;border-color:rgba(99,102,241,0.2);border-top-color:var(--accent);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button class="sidebar-new-project" onclick="openNewProjectModal()">
+        <span>+</span> New Project
+      </button>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user-avatar" id="userAvatar">?</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="userName">Loading...</div>
+          <div class="sidebar-user-email" id="userEmail"></div>
+        </div>
+        <button class="btn-logout" onclick="handleLogout()" title="Sign out">⏻</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+          <div>
+            <div class="topbar-title">Dashboard</div>
+            <div class="topbar-subtitle">Overview of all your projects</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-primary" onclick="openNewProjectModal()">
+            <span>+</span> New Project
+          </button>
+        </div>
+      </div>
+
+      <div class="dashboard-content">
+        <!-- Welcome + Stats -->
+        <div class="dashboard-header">
+          <div>
+            <div class="welcome-text" id="welcomeText">Welcome back! 👋</div>
+            <div class="welcome-sub">Here's what's happening with your projects</div>
+          </div>
+        </div>
+
+        <div class="stats-row" id="statsRow">
+          <div class="stat-card">
+            <div class="stat-icon purple">📁</div>
+            <div>
+              <div class="stat-value" id="statProjects">0</div>
+              <div class="stat-label">Total Projects</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon yellow">📋</div>
+            <div>
+              <div class="stat-value" id="statTasks">0</div>
+              <div class="stat-label">Total Tasks</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">✅</div>
+            <div>
+              <div class="stat-value" id="statDone">0</div>
+              <div class="stat-label">Tasks Completed</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section Header -->
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
+          <h2 style="font-size:18px; font-weight:700; letter-spacing:-0.3px;">My Projects</h2>
+          <span id="projectCount" class="badge" style="background:rgba(99,102,241,0.15); color:var(--accent);">0 projects</span>
+        </div>
+
+        <!-- Project Grid -->
+        <div class="projects-grid" id="projectsGrid">
+          <div class="loading-page" style="grid-column:1/-1;">
+            <div class="loading-spinner"></div>
+            <span>Loading projects...</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- New Project Modal -->
+  <div class="modal-overlay hidden" id="newProjectModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">🆕 Create New Project</div>
+        <button class="modal-close" onclick="closeNewProjectModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Project Name *</label>
+          <input type="text" class="form-input" id="projectName" placeholder="e.g. Website Redesign">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-textarea" id="projectDesc" placeholder="What is this project about?"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Project Color</label>
+          <div class="color-picker" id="colorPicker">
+            <div class="color-option selected" style="background:#6366f1;" data-color="#6366f1" onclick="selectColor(this)"></div>
+            <div class="color-option" style="background:#8b5cf6;" data-color="#8b5cf6" onclick="selectColor(this)"></div>
+            <div class="color-option" style="background:#10b981;" data-color="#10b981" onclick="selectColor(this)"></div>
+            <div class="color-option" style="background:#f59e0b;" data-color="#f59e0b" onclick="selectColor(this)"></div>
+            <div class="color-option" style="background:#ef4444;" data-color="#ef4444" onclick="selectColor(this)"></div>
+            <div class="color-option" style="background:#3b82f6;" data-color="#3b82f6" onclick="selectColor(this)"></div>
+            <div class="color-option" style="background:#ec4899;" data-color="#ec4899" onclick="selectColor(this)"></div>
+          </div>
+        </div>
+        <div id="projectCreateError" class="form-error hidden">
+          <span>⚠️</span> <span id="projectCreateErrorMsg"></span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeNewProjectModal()">Cancel</button>
+        <button class="btn btn-primary" id="createProjectBtn" onclick="createProject()">
+          <span>+</span> Create Project
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div class="modal-overlay hidden" id="confirmDeleteModal">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-header">
+        <div class="modal-title">🗑️ Delete Project</div>
+        <button class="modal-close" onclick="closeConfirmDelete()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="color:var(--text-secondary); font-size:14px; line-height:1.6;">
+          Are you sure you want to delete <strong id="deleteProjectName"></strong>? 
+          This will permanently remove all tasks and data. This action cannot be undone.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeConfirmDelete()">Cancel</button>
+        <button class="btn btn-danger" id="confirmDeleteBtn" onclick="confirmDeleteProject()">
+          🗑️ Delete Project
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+  <script>
+    // Page init
+    checkAuth();
+    initDashboard();
+  </script>
+</body>
+</html>
